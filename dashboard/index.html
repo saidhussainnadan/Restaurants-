@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant WhatsApp AI - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .status-taking_order { background: #fef3c7; color: #92400e; }
+        .status-confirmed { background: #dbeafe; color: #1e40af; }
+        .status-preparing { background: #ffedd5; color: #9a3412; }
+        .status-dispatched { background: #f3e8ff; color: #6b21a8; }
+        .status-delivered { background: #dcfce7; color: #166534; }
+        .status-ready_for_pickup { background: #ccfbf1; color: #115e59; }
+        .status-cancelled { background: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="app">
+        <!-- Login Screen -->
+        <div id="login-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-500 to-teal-700">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md">
+                <div class="text-center mb-8">
+                    <div class="w-16 h-16 bg-emerald-500 rounded-xl flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-robot text-white text-2xl"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold text-gray-800">Restaurant AI Dashboard</h1>
+                    <p class="text-gray-500 mt-1">Multi-Tenant WhatsApp Ordering System</p>
+                </div>
+                <form id="login-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                        <input type="text" id="username" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" placeholder="Enter username" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                        <input type="password" id="password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" placeholder="Enter password" required>
+                    </div>
+                    <button type="submit" class="w-full bg-emerald-500 text-white py-2 rounded-lg hover:bg-emerald-600 transition font-semibold">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Login
+                    </button>
+                </form>
+                <div id="login-error" class="hidden mt-4 p-3 bg-red-50 text-red-600 rounded-lg text-sm"></div>
+            </div>
+        </div>
+
+        <!-- Dashboard Screen -->
+        <div id="dashboard-screen" class="hidden">
+            <aside class="fixed left-0 top-0 h-full w-64 bg-gray-900 text-white z-50">
+                <div class="p-6">
+                    <div class="flex items-center gap-3 mb-8">
+                        <div class="w-10 h-10 bg-emerald-500 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-robot text-white"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-bold text-lg">Restaurant AI</h2>
+                            <p class="text-xs text-gray-400" id="user-role">Admin</p>
+                        </div>
+                    </div>
+                    <nav class="space-y-2">
+                        <a href="#" onclick="showSection('dashboard', this)" class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg bg-emerald-600 text-white">
+                            <i class="fas fa-chart-line w-5"></i><span>Dashboard</span>
+                        </a>
+                        <a href="#" onclick="showSection('restaurants', this)" class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-800 transition">
+                            <i class="fas fa-store w-5"></i><span>Restaurants</span>
+                        </a>
+                        <a href="#" onclick="showSection('menu', this)" class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-800 transition">
+                            <i class="fas fa-utensils w-5"></i><span>Menu</span>
+                        </a>
+                        <a href="#" onclick="showSection('orders', this)" class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-800 transition">
+                            <i class="fas fa-shopping-bag w-5"></i><span>Orders</span>
+                        </a>
+                        <a href="#" onclick="showSection('payments', this)" class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-800 transition">
+                            <i class="fas fa-credit-card w-5"></i><span>Payments</span>
+                        </a>
+                        <a href="#" onclick="showSection('settings', this)" class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-800 transition">
+                            <i class="fas fa-cog w-5"></i><span>Settings</span>
+                        </a>
+                    </nav>
+                </div>
+                <div class="absolute bottom-0 left-0 right-0 p-4">
+                    <button onclick="logout()" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-800 transition text-red-400">
+                        <i class="fas fa-sign-out-alt w-5"></i><span>Logout</span>
+                    </button>
+                </div>
+            </aside>
+
+            <main class="ml-64 min-h-screen">
+                <header class="bg-white shadow-sm border-b px-8 py-4 flex justify-between items-center">
+                    <h1 id="page-title" class="text-2xl font-bold text-gray-800">Dashboard</h1>
+                    <div class="flex items-center gap-4">
+                        <span id="restaurant-name" class="text-gray-600"></span>
+                        <div class="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-user text-emerald-600"></i>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="p-8">
+                    <!-- Dashboard Overview -->
+                    <div id="section-dashboard" class="section">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                            <div class="bg-white p-6 rounded-xl shadow-sm card-hover border border-gray-100">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <p class="text-gray-500 text-sm">Total Orders</p>
+                                        <h3 class="text-3xl font-bold text-gray-800" id="stat-total-orders">0</h3>
+                                    </div>
+                                    <div class="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-shopping-bag text-blue-500 text-xl"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-sm card-hover border border-gray-100">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <p class="text-gray-500 text-sm">Revenue</p>
+                                        <h3 class="text-3xl font-bold text-gray-800" id="stat-revenue">Rs. 0</h3>
+                                    </div>
+                                    <div class="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-rupee-sign text-green-500 text-xl"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-sm card-hover border border-gray-100">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <p class="text-gray-500 text-sm">Active Chats</p>
+                                        <h3 class="text-3xl font-bold text-gray-800" id="stat-active-chats">0</h3>
+                                    </div>
+                                    <div class="w-12 h-12 bg-purple-50 rounded-lg flex items-center justify-center">
+                                        <i class="fab fa-whatsapp text-purple-500 text-xl"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-sm card-hover border border-gray-100">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <p class="text-gray-500 text-sm">Menu Items</p>
+                                        <h3 class="text-3xl font-bold text-gray-800" id="stat-menu-items">0</h3>
+                                    </div>
+                                    <div class="w-12 h-12 bg-orange-50 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-utensils text-orange-500 text-xl"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-100">
+                            <div class="p-6 border-b border-gray-100 flex justify-between items-center">
+                                <h3 class="font-bold text-lg">Recent Orders</h3>
+                                <button onclick="showSection('orders', document.querySelectorAll('.nav-item')[3])" class="text-emerald-500 hover:text-emerald-600 text-sm font-medium">View All</button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Order ID</th>
+                                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Customer</th>
+                                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Items</th>
+                                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Total</th>
+                                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>
+                                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Time</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="recent-orders-table" class="divide-y divide-gray-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Restaurants Section -->
+                    <div id="section-restaurants" class="section hidden">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-xl font-bold">Restaurants</h2>
+                            <button id="add-restaurant-btn" onclick="openAddRestaurantModal()" class="bg-emerald-500 text-white px-4 py-2 rounded-lg hover:bg-emerald-600 transition">
+                                <i class="fas fa-plus mr-2"></i>Add Restaurant
+                            </button>
+                        </div>
+                        <div id="restaurants-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                    </div>
+
+                    <!-- Menu Section -->
+                    <div id="section-menu" class="section hidden">
+    <div class="flex justify-between items-center mb-6">
+        <h2 class="text-xl font-bold" id="menu-title">Menu Management</h2>
+        <button id="add-item-btn" onclick="openAddMenuItemModal()" class="bg-emerald-500 text-white px-4 py-2 rounded-lg hover:bg-emerald-600 transition hidden">
+            <i class="fas fa-plus mr-2"></i>Add Item
+        </button>
+    </div>
+    <div id="menu-restaurant-selector" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6"></div>
+    <div id="menu-table-container" class="hidden">
+        <button onclick="backToRestaurantSelector()" class="mb-4 text-emerald-500 hover:text-emerald-600">
+            <i class="fas fa-arrow-left mr-2"></i>Back to Restaurants
+        </button>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <table class="w-full">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Item</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Category</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Price</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="menu-table" class="divide-y divide-gray-100"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+                    <!-- Orders Section -->
+                    <div id="section-orders" class="section hidden">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-xl font-bold">Orders</h2>
+                            <select id="order-filter" onchange="filterOrders()" class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                                <option value="">All Status</option>
+                                <option value="taking_order">Taking Order</option>
+                                <option value="confirmed">Confirmed</option>
+                                <option value="preparing">Preparing</option>
+                                <option value="dispatched">Dispatched</option>
+                                <option value="ready_for_pickup">Ready for Pickup</option>
+                                <option value="delivered">Delivered</option>
+                            </select>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">ID</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Customer</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Type</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Total</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Payment</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="orders-table" class="divide-y divide-gray-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Payments Section -->
+                    <div id="section-payments" class="section hidden">
+                        <h2 class="text-xl font-bold mb-6">Payments</h2>
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Transaction ID</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Order</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Method</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Amount</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="payments-table" class="divide-y divide-gray-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Settings Section -->
+                    <div id="section-settings" class="section hidden">
+                        <h2 class="text-xl font-bold mb-6">Settings</h2>
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 max-w-2xl">
+                            <div class="space-y-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Restaurant Name</label>
+                                    <input type="text" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500" value="My Restaurant">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">WhatsApp Number</label>
+                                    <input type="text" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500" value="+923001234567">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">AI Model</label>
+                                    <select class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500">
+                                        <option>Qwen 14B</option>
+                                        <option>Llama 2 13B</option>
+                                        <option>Mistral 7B</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Auto-reply Language</label>
+                                    <div class="flex gap-4">
+                                        <label class="flex items-center gap-2">
+                                            <input type="checkbox" checked class="rounded text-emerald-500"><span>English</span>
+                                        </label>
+                                        <label class="flex items-center gap-2">
+                                            <input type="checkbox" checked class="rounded text-emerald-500"><span>Roman Urdu</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <button class="bg-emerald-500 text-white px-6 py-2 rounded-lg hover:bg-emerald-600 transition">Save Changes</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        let authToken = localStorage.getItem('token');
+        let userRole = localStorage.getItem('role');
+        let currentRestaurant = null;
+        const API_BASE = 'http://localhost:8000/api';
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const formData = new FormData();
+                formData.append('username', username);
+                formData.append('password', password);
+
+                const res = await fetch(`${API_BASE}/auth/login`, { method: 'POST', body: formData });
+                const data = await res.json();
+
+                if (res.ok) {
+                    authToken = data.access_token;
+                    userRole = data.role;
+                    localStorage.setItem('token', authToken);
+                    localStorage.setItem('role', userRole);
+                    showDashboard();
+                } else {
+                    document.getElementById('login-error').textContent = data.detail || 'Login failed';
+                    document.getElementById('login-error').classList.remove('hidden');
+                }
+            } catch (err) {
+                document.getElementById('login-error').textContent = 'Network error. Is the server running?';
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        });
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('role');
+            authToken = null;
+            userRole = null;
+            location.reload();
+        }
+
+        function showDashboard() {
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('dashboard-screen').classList.remove('hidden');
+    document.getElementById('user-role').textContent = userRole === 'admin' ? 'Administrator' : 'Restaurant Owner';
+    
+    // Hide Restaurants nav for restaurant owners
+    const navItems = document.querySelectorAll('.nav-item');
+    if (userRole === 'restaurant') {
+        navItems[1].style.display = 'none';
+        navItems[5].style.display = 'none';
+    }
+    
+    // Hide Add Restaurant button for owners
+    const addBtn = document.getElementById('add-restaurant-btn');
+    if (addBtn) addBtn.style.display = userRole === 'admin' ? 'inline-block' : 'none';
+    
+    loadDashboardData();  // <-- THIS WAS MISSING
+}
+
+        function showSection(section, el) {
+            document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`section-${section}`).classList.remove('hidden');
+            document.getElementById('page-title').textContent = section.charAt(0).toUpperCase() + section.slice(1);
+
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('bg-emerald-600', 'text-white'));
+            if (el) el.classList.add('bg-emerald-600', 'text-white');
+
+            if (section === 'restaurants') loadRestaurants();
+            if (section === 'menu') loadMenu();
+            if (section === 'orders') loadOrders();
+            if (section === 'payments') loadPayments();
+        }
+
+        async function apiGet(endpoint) {
+            const res = await fetch(`${API_BASE}${endpoint}`, {
+                headers: { 'Authorization': `Bearer ${authToken}` }
+            });
+            return res.ok ? await res.json() : [];
+        }
+
+        async function loadDashboardData() {
+    // Auto-load restaurant owner's restaurant
+    if (userRole === 'restaurant' && !currentRestaurant) {
+        const myRestaurants = await apiGet('/restaurants/');
+        if (myRestaurants.length > 0) {
+            currentRestaurant = myRestaurants[0].id;
+            document.getElementById('restaurant-name').textContent = myRestaurants[0].name;
+        }
+    }
+    
+    const orders = await apiGet('/orders/');
+    const restaurants = await apiGet('/restaurants/');
+    
+    document.getElementById('stat-total-orders').textContent = orders.length;
+    document.getElementById('stat-revenue').textContent = 'Rs. ' + orders.reduce((a, o) => a + (o.total_amount || 0), 0).toLocaleString();
+    document.getElementById('stat-menu-items').textContent = restaurants.reduce((a, r) => a + (r.menu_count || 0), 0);
+
+    const tbody = document.getElementById('recent-orders-table');
+    tbody.innerHTML = orders.slice(0, 5).map(o => `
+        <tr class="hover:bg-gray-50">
+            <td class="px-6 py-4 font-medium">#${o.id}</td>
+            <td class="px-6 py-4">${o.customer_name || o.customer_phone}</td>
+            <td class="px-6 py-4">${o.items ? o.items.length : 0} items</td>
+            <td class="px-6 py-4 font-semibold">Rs. ${o.total_amount?.toFixed(2) || 0}</td>
+            <td class="px-6 py-4"><span class="px-2 py-1 rounded-full text-xs font-semibold status-${o.status}">${o.status.replace('_', ' ')}</span></td>
+            <td class="px-6 py-4 text-gray-500 text-sm">${new Date(o.created_at).toLocaleString()}</td>
+        </tr>
+    `).join('');
+}
+    async function loadRestaurants() {
+    // Block restaurant owners from accessing restaurants list
+    if (userRole === 'restaurant') {
+        document.getElementById('restaurants-grid').innerHTML = 
+            '<div class="p-8 text-center text-gray-500">Access denied. Use Menu and Orders tabs to manage your restaurant.</div>';
+        return;
+    }
+    
+    const restaurants = await apiGet('/restaurants/');
+    const grid = document.getElementById('restaurants-grid');
+    
+    grid.innerHTML = restaurants.map(r => `
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 card-hover">
+            <div class="flex items-start justify-between mb-4">
+                <div class="w-12 h-12 bg-emerald-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-store text-emerald-600 text-xl"></i>
+                </div>
+                <span class="px-2 py-1 rounded-full text-xs ${r.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}">${r.is_active ? 'Active' : 'Inactive'}</span>
+            </div>
+            <h3 class="font-bold text-lg mb-1">${r.name}</h3>
+            <p class="text-gray-500 text-sm mb-3">${r.whatsapp_number}</p>
+            <div class="flex gap-4 text-sm text-gray-600">
+                <span><i class="fas fa-utensils mr-1"></i>${r.menu_count} items</span>
+                <span><i class="fas fa-shopping-bag mr-1"></i>${r.order_count} orders</span>
+            </div>
+            <div class="mt-4 pt-4 border-t border-gray-100 flex gap-2">
+                <button onclick="selectRestaurant(${r.id})" class="flex-1 bg-emerald-50 text-emerald-600 py-2 rounded-lg text-sm font-medium hover:bg-emerald-100 transition">Manage</button>
+            </div>
+        </div>
+    `).join('');
+}
+       
+               async function loadMenu() {
+    if (userRole === 'restaurant') {
+        // Restaurant owner: direct to their menu
+        document.getElementById('menu-restaurant-selector').style.display = 'none';
+        document.getElementById('menu-table-container').classList.remove('hidden');
+        document.getElementById('add-item-btn').classList.remove('hidden');
+        
+        if (!currentRestaurant) {
+            const myRestaurants = await apiGet('/restaurants/');
+            if (myRestaurants.length > 0) currentRestaurant = myRestaurants[0].id;
+        }
+        
+        if (currentRestaurant) {
+            loadMenuItems(currentRestaurant);
+        }
+    } else {
+        // Admin: show restaurant selector first
+        document.getElementById('menu-restaurant-selector').style.display = 'grid';
+        document.getElementById('menu-table-container').classList.add('hidden');
+        document.getElementById('add-item-btn').classList.add('hidden');
+        document.getElementById('menu-title').textContent = 'Select Restaurant to Manage Menu';
+        
+        const restaurants = await apiGet('/restaurants/');
+        const grid = document.getElementById('menu-restaurant-selector');
+        
+        grid.innerHTML = restaurants.map(r => `
+            <div onclick="selectMenuRestaurant(${r.id}, '${r.name}')" class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 card-hover cursor-pointer">
+                <div class="flex items-center gap-3 mb-3">
+                    <div class="w-12 h-12 bg-emerald-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-store text-emerald-600 text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg">${r.name}</h3>
+                        <p class="text-gray-500 text-sm">${r.whatsapp_number}</p>
+                    </div>
+                </div>
+                <div class="flex gap-4 text-sm text-gray-600">
+                    <span><i class="fas fa-utensils mr-1"></i>${r.menu_count} items</span>
+                    <span><i class="fas fa-shopping-bag mr-1"></i>${r.order_count} orders</span>
+                </div>
+            </div>
+        `).join('');
+    }
+}
+
+function selectMenuRestaurant(id, name) {
+    currentRestaurant = id;
+    document.getElementById('menu-restaurant-selector').style.display = 'none';
+    document.getElementById('menu-table-container').classList.remove('hidden');
+    document.getElementById('add-item-btn').classList.remove('hidden');
+    document.getElementById('menu-title').textContent = `Menu: ${name}`;
+    loadMenuItems(id);
+}
+
+function backToRestaurantSelector() {
+    document.getElementById('menu-restaurant-selector').style.display = 'grid';
+    document.getElementById('menu-table-container').classList.add('hidden');
+    document.getElementById('add-item-btn').classList.add('hidden');
+    document.getElementById('menu-title').textContent = 'Select Restaurant to Manage Menu';
+    currentRestaurant = null;
+}
+
+async function loadMenuItems(restaurantId) {
+    const items = await apiGet(`/menu/${restaurantId}`);
+    const tbody = document.getElementById('menu-table');
+    
+    tbody.innerHTML = items.map(item => `
+        <tr class="hover:bg-gray-50">
+            <td class="px-6 py-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-utensils text-gray-400"></i>
+                    </div>
+                    <div>
+                        <p class="font-medium">${item.name}</p>
+                        <p class="text-gray-500 text-sm">${item.description || ''}</p>
+                    </div>
+                </div>
+            </td>
+            <td class="px-6 py-4"><span class="px-2 py-1 bg-gray-100 rounded-full text-xs">${item.category}</span></td>
+            <td class="px-6 py-4 font-semibold">Rs. ${item.price.toFixed(2)}</td>
+            <td class="px-6 py-4">
+                <span class="px-2 py-1 rounded-full text-xs ${item.is_available ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${item.is_available ? 'Available' : 'Unavailable'}</span>
+            </td>
+            <td class="px-6 py-4">
+                <button onclick="editMenuItem(${item.id}, '${item.name}', ${item.price}, '${item.category}', '${item.description || ''}')" class="text-blue-500 hover:text-blue-600 mr-3"><i class="fas fa-edit"></i></button>
+                <button onclick="deleteMenuItem(${item.id})" class="text-red-500 hover:text-red-600"><i class="fas fa-trash"></i></button>
+            </td>
+        </tr>
+    `).join('');
+}
+        function editMenuItem(id, currentName, currentPrice, currentCategory, currentDesc) {
+    const name = prompt('Item Name:', currentName);
+    if (!name) return;
+    
+    const price = parseFloat(prompt('Price:', currentPrice));
+    if (!price) return;
+    
+    const category = prompt('Category:', currentCategory) || currentCategory;
+    const description = prompt('Description:', currentDesc) || '';
+    const isAvailable = confirm('Is this item available?');
+    
+    fetch(`${API_BASE}/menu/${currentRestaurant}/${id}`, {
+        method: 'PATCH',
+        headers: {
+            'Authorization': `Bearer ${authToken}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            name: name,
+            price: price,
+            category: category,
+            description: description,
+            is_available: isAvailable
+        })
+    }).then(res => {
+        if (res.ok) {
+            alert('Item updated!');
+            loadMenu();
+        } else {
+            res.json().then(err => alert('Error: ' + (err.detail || 'Failed')));
+        }
+    });
+}
+
+        async function loadOrders() {
+            const orders = await apiGet('/orders/');
+            const tbody = document.getElementById('orders-table');
+
+            tbody.innerHTML = orders.map(o => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 font-medium">#${o.id}</td>
+                    <td class="px-6 py-4">
+                        <p class="font-medium">${o.customer_name || 'N/A'}</p>
+                        <p class="text-gray-500 text-sm">${o.customer_phone}</p>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="px-2 py-1 rounded-full text-xs ${o.delivery_type === 'delivery' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'}">${o.delivery_type}</span>
+                    </td>
+                    <td class="px-6 py-4 font-semibold">Rs. ${o.total_amount?.toFixed(2) || 0}</td>
+                    <td class="px-6 py-4">
+                        <span class="px-2 py-1 rounded-full text-xs ${o.payment_status === 'completed' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}">${o.payment_method} - ${o.payment_status}</span>
+                    </td>
+                    <td class="px-6 py-4"><span class="px-2 py-1 rounded-full text-xs font-semibold status-${o.status}">${o.status.replace('_', ' ')}</span></td>
+                    <td class="px-6 py-4">
+                        <select onchange="updateOrderStatus(${o.id}, this.value)" class="text-sm border border-gray-300 rounded-lg px-2 py-1">
+                            <option value="">Update</option>
+                            <option value="confirmed">Confirmed</option>
+                            <option value="preparing">Preparing</option>
+                            <option value="dispatched">Dispatched</option>
+                            <option value="ready_for_pickup">Ready</option>
+                            <option value="delivered">Delivered</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadPayments() {
+            const tbody = document.getElementById('payments-table');
+            tbody.innerHTML = `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 font-mono text-sm">TXN123456789</td>
+                    <td class="px-6 py-4">#42</td>
+                    <td class="px-6 py-4"><span class="px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs">JazzCash</span></td>
+                    <td class="px-6 py-4 font-semibold">Rs. 1,250.00</td>
+                    <td class="px-6 py-4"><span class="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs">Completed</span></td>
+                    <td class="px-6 py-4 text-gray-500 text-sm">2024-01-15 14:30</td>
+                </tr>
+            `;
+        }
+
+        function selectRestaurant(id) {
+            currentRestaurant = id;
+            showSection('menu', document.querySelectorAll('.nav-item')[2]);
+        }
+
+        async function updateOrderStatus(orderId, status) {
+            if (!status) return;
+            try {
+                await fetch(`${API_BASE}/orders/${orderId}/status`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ status })
+                });
+                loadOrders();
+            } catch (err) {
+                alert('Failed to update status');
+            }
+        }
+
+        function openAddRestaurantModal() {
+    if (userRole !== 'admin') {
+        alert('Only administrators can add restaurants');
+        return;
+    }
+    
+    const name = prompt('Restaurant Name:');
+    const phone = prompt('WhatsApp Number (e.g., +923001234567):');
+    const address = prompt('Address:');
+    const ownerUsername = prompt('Owner Username:');
+    const ownerPassword = prompt('Owner Password:');
+    
+    if (!name || !phone || !ownerUsername || !ownerPassword) {
+        alert('All fields except address are required');
+        return;
+    }
+    
+    fetch(`${API_BASE}/restaurants/`, {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${authToken}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            name: name,
+            whatsapp_number: phone,
+            address: address,
+            owner_username: ownerUsername,
+            owner_password: ownerPassword
+        })
+    }).then(res => {
+        if (res.ok) {
+            alert('Restaurant created successfully!');
+            loadRestaurants();
+        } else {
+            res.json().then(err => alert('Error: ' + (err.detail || 'Failed to create')));
+        }
+    });
+}
+
+        
+        function deleteMenuItem(itemId) {
+    if (!confirm('Delete this item?')) return;
+    
+    fetch(`${API_BASE}/menu/${currentRestaurant}/${itemId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${authToken}` }
+    }).then(res => {
+        if (res.ok) {
+            alert('Item deleted!');
+            loadMenu();
+        } else {
+            alert('Failed to delete');
+        }
+    });
+}
+
+        function openAddMenuItemModal() {
+    if (!currentRestaurant) { 
+        alert('Select a restaurant first'); 
+        return; 
+    }
+    
+    const name = prompt('Item Name:');
+    if (!name) return;
+    
+    const price = parseFloat(prompt('Price (Rs.):'));
+    if (!price || price <= 0) {
+        alert('Invalid price');
+        return;
+    }
+    
+    const category = prompt('Category (e.g., Rice, BBQ, Drinks):') || 'General';
+    const description = prompt('Description:') || '';
+    
+    fetch(`${API_BASE}/menu/${currentRestaurant}`, {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${authToken}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            name: name,
+            price: price,
+            category: category,
+            description: description,
+            is_available: true
+        })
+    }).then(res => {
+        if (res.ok) {
+            alert('Menu item added!');
+            loadMenu();
+        } else {
+            res.json().then(err => alert('Error: ' + (err.detail || 'Failed')));
+        }
+    });
+}
+
+        function filterOrders() { loadOrders(); }
+
+        if (authToken) showDashboard();
+    </script>
+</body>
+</html>
