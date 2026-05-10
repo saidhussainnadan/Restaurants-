@@ -4,22 +4,17 @@ Restaurant WhatsApp AI - Main FastAPI Application
 import os
 from dotenv import load_dotenv
 
-# ✅ Load .env with explicit path
+# Load .env
 env_path = os.path.join(os.path.dirname(__file__), '.env')
-print(f"🔍 Looking for .env at: {os.path.abspath(env_path)}")
-print(f"🔍 File exists: {os.path.exists(env_path)}")
-
 load_dotenv(dotenv_path=env_path)
 
-# Debug: print what we loaded
-print(f"🔍 META_PHONE_NUMBER_ID from env: '{os.getenv('META_PHONE_NUMBER_ID')}'")
-print(f"🔍 META_ACCESS_TOKEN from env: {'SET (' + os.getenv('META_ACCESS_TOKEN', '')[:10] + '...)' if os.getenv('META_ACCESS_TOKEN') else 'EMPTY'}")
-
+# Debug prints (optional, remove after confirming it works)
+print(f"🔍 META_PHONE_NUMBER_ID: '{os.getenv('META_PHONE_NUMBER_ID')}'")
+print(f"🔍 META_ACCESS_TOKEN: {'SET' if os.getenv('META_ACCESS_TOKEN') else 'EMPTY'}")
 
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
-
 
 from database.models import db
 from backend.routes import auth, restaurants, menu, orders, whatsapp
@@ -69,4 +64,5 @@ async def health_check():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    port = int(os.getenv("PORT", 8000))  # ✅ Use Render's PORT env var
+    uvicorn.run(app, host="0.0.0.0", port=port)
