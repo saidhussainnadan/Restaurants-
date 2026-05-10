@@ -1,12 +1,14 @@
 """
-AI Agent Service - Ollama Qwen Integration for Restaurant Conversations
+AI Agent Service - Google Gemini Integration for Restaurant Conversations
 Handles Roman Urdu + English, menu queries, ordering flow, and payment
+Free tier: 15 requests/min, 1M token context
 """
-import httpx
+import os
 import json
 import re
 from typing import Dict, Any, Optional, List
 from datetime import datetime
+import google.generativeai as genai
 
 class AIAgent:
     """AI Agent for handling restaurant WhatsApp conversations."""
@@ -65,10 +67,16 @@ Customer Info:
 Order Status: {order_status}
 """
 
-    def __init__(self, base_url: str = "http://localhost:11434", model: str = "qwen2.5:3b"):
-        self.base_url = base_url
+    def __init__(self, api_key: str = None, model: str = "gemini-1.5-flash"):
+        # Use env var or passed key
+        self.api_key = api_key or os.getenv("GEMINI_API_KEY", "")
         self.model = model
-        self.api_url = f"{base_url}/api/generate"
+        
+        if self.api_key:
+            genai.configure(api_key=self.api_key)
+            self.client = genai.GenerativeModel(self.model)
+        else:
+            self.client = None
 
     def detect_language(self, text: str) -> str:
         """Detect if text is Roman Urdu or English."""
@@ -112,7 +120,7 @@ Order Status: {order_status}
 
         lines = []
         for item in order_items:
-            lines.append(f"  • {item['name']} x{item['quantity']} = Rs. {item['total']:.2f}")
+            lines.append(f"  🛒 {item['name']} x{item['quantity']} = Rs. {item['total']:.2f}")
 
         return "\n".join(lines)
 
@@ -146,9 +154,9 @@ Order Status: {order_status}
         )
 
         if language == "roman_urdu":
-            prompt += "\n\n⚠️ IMPORTANT: The customer is writing in Roman Urdu. Reply in Roman Urdu only."
+            prompt += "\n\n🇵🇰 IMPORTANT: The customer is writing in Roman Urdu. Reply in Roman Urdu only."
         else:
-            prompt += "\n\n⚠️ IMPORTANT: The customer is writing in English. Reply in English only."
+            prompt += "\n\n🇬🇧 IMPORTANT: The customer is writing in English. Reply in English only."
 
         prompt += f"\n\nCustomer Message: {message}\n\nYour Response:"
 
@@ -158,46 +166,39 @@ Order Status: {order_status}
                                 menu_items: List[Dict[str, Any]]) -> Dict[str, Any]:
         """Generate AI response for a customer message."""
 
+        if not self.client:
+            return {
+                "response": self._get_fallback_response("english"),
+                "language": "english",
+                "intents": {},
+                "success": False,
+                "error": "Gemini API key not configured"
+            }
+
         prompt = self.build_prompt(message, session, menu_items)
 
         try:
-            async with httpx.AsyncClient() as client:
-                response = await client.post(
-                    self.api_url,
-                    json={
-                        "model": self.model,
-                        "prompt": prompt,
-                        "stream": False,
-                        "options": {
-                            "temperature": 0.7,
-                            "num_predict": 300
-                        }
-                    },
-                    timeout=30.0
+            response = self.client.generate_content(
+                contents=[{"role": "user", "parts": [{"text": prompt}]}],
+                generation_config=genai.types.GenerationConfig(
+                    temperature=0.7,
+                    max_output_tokens=500
                 )
+            )
 
-                if response.status_code == 200:
-                    result = response.json()
-                    ai_text = result.get("response", "")
+            ai_text = response.text
 
-                    intents = self._extract_intents(ai_text, message)
+            intents = self._extract_intents(ai_text, message)
 
-                    return {
-                        "response": ai_text.strip(),
-                        "language": session.get("session_language", "english"),
-                        "intents": intents,
-                        "success": True
-                    }
-                else:
-                    return {
-                        "response": self._get_fallback_response(session.get("session_language", "english")),
-                        "language": session.get("session_language", "english"),
-                        "intents": {},
-                        "success": False,
-                        "error": f"HTTP {response.status_code}"
-                    }
+            return {
+                "response": ai_text.strip(),
+                "language": session.get("session_language", "english"),
+                "intents": intents,
+                "success": True
+            }
 
         except Exception as e:
+            print(f"❌ Gemini Error: {e}")
             return {
                 "response": self._get_fallback_response(session.get("session_language", "english")),
                 "language": session.get("session_language", "english"),
